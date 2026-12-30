@@ -34,7 +34,8 @@ void FtpServerStarten()
             int anzahlBytes = stream.Read(buffer, 0, buffer.Length);
             string empfangenesPasswort = Encoding.UTF8.GetString(buffer, 0, anzahlBytes);
             Console.WriteLine("Passwort vom Client erhalten: " + empfangenesPasswort);
-            File.AppendAllText("protokoll.txt", DateTime.Now + "," + client.Client.RemoteEndPoint + "," + empfangenesPasswort + "\n");
+            IPEndPoint endpoint = (IPEndPoint)client.Client.RemoteEndPoint;
+            File.AppendAllText("protokoll.txt", DateTime.Now + "," + endpoint.Address + "," + empfangenesPasswort + "\n");
 
         }
 
@@ -50,14 +51,20 @@ void FtpServerStarten()
 Task.Run(FtpServerStarten);
 
 Dictionary<string, int> zeitZähler = new Dictionary<string, int>();
-    Dictionary<string, int> ipZähler = new Dictionary<string, int>();
-    Dictionary<string, int> passwortZähler = new Dictionary<string, int>();
-    Dictionary<string, List<string>> ipPasswörter = new Dictionary<string, List<string>>();
+Dictionary<string, int> ipZähler = new Dictionary<string, int>();
+Dictionary<string, int> passwortZähler = new Dictionary<string, int>();
+Dictionary<string, List<string>> ipPasswörter = new Dictionary<string, List<string>>();
 
- void Dateneinlesen()
+if (!File.Exists("protokoll.txt"))
+{
+    File.WriteAllText("protokoll.txt", "");
+}
+
+
+void Dateneinlesen()
 {
     string[] zeilen = File.ReadAllLines("protokoll.txt");
-    
+
 
     foreach (string zeile in zeilen)
     {
@@ -65,7 +72,7 @@ Dictionary<string, int> zeitZähler = new Dictionary<string, int>();
 
         if (teile.Length >= 3)
         {
-         
+
             if (zeitZähler.ContainsKey(teile[0]))
             {
                 zeitZähler[teile[0]] = zeitZähler[teile[0]] + 1;
@@ -115,16 +122,16 @@ int meisteipanzahl = 0;
 string meistezeit = "";
 int meistzeitanzahl = 0;
 
-void  Angreiferprofil()
+void Angreiferprofil()
 {
     foreach (KeyValuePair<string, int> eintrag in ipZähler)
     {
         Console.WriteLine("===Angreifer-Profil===");
-        Console.WriteLine("IP: " +eintrag.Key );
-        Console.WriteLine("Anzahl der Verbindungsversuche: " + eintrag.Value );
+        Console.WriteLine("IP: " + eintrag.Key);
+        Console.WriteLine("Anzahl der Verbindungsversuche: " + eintrag.Value);
         Console.WriteLine("Anzahl der verschiedenen Passwörter: " + ipPasswörter[eintrag.Key].Count);
         Console.WriteLine("Die Einzelnen Passwörter: " + string.Join(", ", ipPasswörter[eintrag.Key]));
-        if(eintrag.Value > 5 || ipPasswörter[eintrag.Key].Count > 3)
+        if (eintrag.Value > 5 || ipPasswörter[eintrag.Key].Count > 3)
         {
             Console.WriteLine("VERDÄCHTIG");
         }
@@ -132,7 +139,7 @@ void  Angreiferprofil()
         {
             Console.WriteLine("unauffällig");
         }
-        
+
     }
 }
 Angreiferprofil();
@@ -191,27 +198,27 @@ AuswertungDurchführen();
 
 void AlarmierungPrüfen()
 {
-int alarmZähler = 0;
-foreach (KeyValuePair<string, int> eintrag in ipZähler)
-{
-    if (eintrag.Value > 5)
+    int alarmZähler = 0;
+    foreach (KeyValuePair<string, int> eintrag in ipZähler)
     {
-        Console.WriteLine("Häufigste IP: " + eintrag.Key + " (" + eintrag.Value + "x)");
-        File.AppendAllText("alarme.txt", DateTime.Now + " ALARM: IP " + eintrag.Key + " (" + eintrag.Value + "x)\n");
-        alarmZähler += 1;
+        if (eintrag.Value > 5)
+        {
+            Console.WriteLine("Häufigste IP: " + eintrag.Key + " (" + eintrag.Value + "x)");
+            File.AppendAllText("alarme.txt", DateTime.Now + " ALARM: IP " + eintrag.Key + " (" + eintrag.Value + "x)\n");
+            alarmZähler += 1;
+        }
     }
-}
-foreach (KeyValuePair<string, List<string>> eintrag in ipPasswörter)
-{
-    if (eintrag.Value.Count > 3)
+    foreach (KeyValuePair<string, List<string>> eintrag in ipPasswörter)
     {
-        Console.WriteLine("⚠️ ALARM: IP " + eintrag.Key + " hat " + eintrag.Value.Count + " verschiedene Passwörter probiert");
-        File.AppendAllText("alarme.txt", DateTime.Now + " ALARM: IP " + eintrag.Key + " (" + eintrag.Value.Count + " Passwörter)\n");
-        alarmZähler += 1;
+        if (eintrag.Value.Count > 3)
+        {
+            Console.WriteLine("⚠️ ALARM: IP " + eintrag.Key + " hat " + eintrag.Value.Count + " verschiedene Passwörter probiert");
+            File.AppendAllText("alarme.txt", DateTime.Now + " ALARM: IP " + eintrag.Key + " (" + eintrag.Value.Count + " Passwörter)\n");
+            alarmZähler += 1;
+        }
     }
-}
 
-Console.WriteLine("Abschlussbericht: " + alarmZähler + " Alarme ausgelöst.");
+    Console.WriteLine("Abschlussbericht: " + alarmZähler + " Alarme ausgelöst.");
 }
 AlarmierungPrüfen();
 
@@ -289,8 +296,8 @@ while (true)
             byte[] buffer = new byte[1024];
             int anzahlBytes = stream.Read(buffer, 0, buffer.Length);
             string empfangenesPasswort = Encoding.UTF8.GetString(buffer, 0, anzahlBytes);
-            Console.WriteLine("Passwort vom Client erhalten: " + empfangenesPasswort);
-            File.AppendAllText("protokoll.txt", DateTime.Now + "," + client.Client.RemoteEndPoint + "," + empfangenesPasswort + "\n");
+           IPEndPoint endpoint = (IPEndPoint)client.Client.RemoteEndPoint;
+            File.AppendAllText("protokoll.txt", DateTime.Now + "," + endpoint.Address + "," + empfangenesPasswort + "\n");
         });
     }
 
